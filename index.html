@@ -204,6 +204,34 @@ body {
 	padding: 0.7rem 0.9rem;
 }
 
+/* phones held upright: the app is laid out for a landscape screen (it starts in full screen and asks for
+   landscape on Android; iOS cannot lock it, so this asks the visitor instead) */
+#rotate {
+	align-items: center;
+	background: #070d0b;
+	color: #d6e2dc;
+	display: none;
+	flex-direction: column;
+	font: 18px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+	inset: 0;
+	justify-content: center;
+	padding: 2rem;
+	position: fixed;
+	text-align: center;
+	z-index: 10;
+}
+
+#rotate .icon {
+	font-size: 3rem;
+	margin-bottom: 0.5rem;
+}
+
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+	body.started #rotate {
+		display: flex;
+	}
+}
+
 /* the failure screen: replaces the splash entirely, scrolls on a small phone */
 #status.failed {
 	background-color: #070d0b;
@@ -338,7 +366,7 @@ body {
 			<div class="card">
 				<h1>Acoustic Communities</h1>
 				<p class="lead">Radio events become a living soundscape and moving pictures. This version plays a simulated sky: Wi-Fi, Bluetooth, tyre sensors and weather stations, made up as it goes.</p>
-				<p class="touch" id="start-touch" hidden>This needs a keyboard or a gamepad. On a phone or tablet it plays, but there is no way to steer it yet.</p>
+				<p class="touch" id="start-touch" hidden>On a phone or tablet, hold it sideways. A see-through gamepad appears on the screen: its buttons have the gamepad names the bar at the bottom shows (A listens, B goes back, the cross chooses). HIDE folds it away to watch.</p>
 				<button id="start-btn" type="button">&#9654;&nbsp; Start listening</button>
 				<p class="hint">Headphones recommended. A gamepad works too.</p>
 				<table>
@@ -354,6 +382,8 @@ body {
 				</table>
 			</div>
 		</div>
+
+		<div id="rotate"><div class="icon">&#10227;</div><p>Turn your phone sideways to play.</p></div>
 
 		<script src="index.js"></script>
 		<script>
@@ -377,7 +407,7 @@ const AUDIO_CONTEXTS = [];
 	}
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9063944,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9258148,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -610,7 +640,8 @@ const engine = new Engine(GODOT_CONFIG);
 		const start = document.getElementById('start');
 		const button = document.getElementById('start-btn');
 		const canvas = document.getElementById('canvas');
-		if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+		const phone = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+		if (phone) {
 			document.getElementById('start-touch').hidden = false;
 		}
 		let done = false;
@@ -624,6 +655,20 @@ const engine = new Engine(GODOT_CONFIG);
 					ctx.resume().catch((err) => console.warn('audio did not start:', err));
 				}
 			});
+			// a phone gets the whole screen, held sideways; both are refused quietly where not allowed (iOS)
+			if (phone) {
+				const el = document.documentElement;
+				const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+				if (fs) {
+					Promise.resolve(fs.call(el)).then(() => {
+						if (screen.orientation && screen.orientation.lock) {
+							return screen.orientation.lock('landscape');
+						}
+						return null;
+					}).catch(() => {});
+				}
+			}
+			document.body.classList.add('started');
 			window.removeEventListener('keydown', onKey, true);
 			start.remove();
 			canvas.focus();
