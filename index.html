@@ -366,7 +366,7 @@ body {
 			<div class="card">
 				<h1>Acoustic Communities</h1>
 				<p class="lead">Radio events become a living soundscape and moving pictures. This version plays a simulated sky: Wi-Fi, Bluetooth, tyre sensors and weather stations, made up as it goes.</p>
-				<p class="touch" id="start-touch" hidden>On a phone or tablet, hold it sideways. A see-through gamepad appears on the screen: its buttons have the gamepad names the bar at the bottom shows (A listens, B goes back, the cross chooses). HIDE folds it away to watch.</p>
+				<p class="touch" id="start-touch" hidden>On a phone or tablet, hold it sideways. Drag the sliders and knobs up and down, swipe across for another scene, tap the picture for a bigger view. The buttons along the bottom do the rest. In the patch: hold a finger still to add a device, pinch to zoom.</p>
 				<button id="start-btn" type="button">&#9654;&nbsp; Start listening</button>
 				<p class="hint">Headphones recommended. A gamepad works too.</p>
 				<table>
@@ -378,7 +378,8 @@ body {
 					<tr><td><kbd>X</kbd></td><td>Next scene.</td></tr>
 					<tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Banks of scenes (on the title page).</td></tr>
 					<tr><td><kbd>F</kbd></td><td>While listening: open the patch, the graph that makes the sound.</td></tr>
-					<tr><td><kbd>Tab</kbd></td><td>Help. The bar at the bottom always shows the keys for what is on screen.</td></tr>
+					<tr><td><kbd>Tab</kbd></td><td>Help. The bar at the bottom always shows the keys for what is on screen; click them too.</td></tr>
+					<tr><td>Mouse</td><td>Click what you see. Drag sliders and knobs up and down (<kbd>Shift</kbd>: fine), the wheel steps them, a double click resets a knob. Right click in the patch to add a device.</td></tr>
 				</table>
 			</div>
 		</div>
@@ -407,7 +408,7 @@ const AUDIO_CONTEXTS = [];
 	}
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9258148,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9286132,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
