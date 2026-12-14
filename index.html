@@ -3,6 +3,13 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<!-- opened from the home screen, it runs without Safari's tabs and address bar (iPhone has no full-screen
+		     API for pages; the start page says how on an iPhone) -->
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black">
+		<meta name="apple-mobile-web-app-title" content="DeckRadio">
+		<meta name="theme-color" content="#000000">
 		<title>DeckRadio</title>
 		<!-- DeckRadio web shell: Godot 4.7.2's default godot.html, with a readable failure screen in place of
 		     the bare "features are missing" box. Export preset "Web (SIM preview)" > html/custom_html_shell.
@@ -369,6 +376,7 @@ body {
 				<p class="touch" id="start-touch" hidden>On a phone or tablet, hold it sideways. Drag the sliders and knobs up and down, swipe across for another scene, tap the picture for a bigger view. The buttons along the bottom do the rest. In the patch: hold a finger still to add a device, pinch to zoom.</p>
 				<button id="start-btn" type="button">&#9654;&nbsp; Start listening</button>
 				<p class="hint">Headphones recommended. A gamepad works too.</p>
+				<p class="touch" id="start-ios" hidden>For full screen on an iPhone: tap Share <span aria-hidden="true">&#x2191;&#xFE0E;</span>, then <b>Add to Home Screen</b>, and open DeckRadio from there. If you hear nothing, check the volume buttons.</p>
 				<table>
 					<tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>Choose a scene. While listening: turn the chosen knob.</td></tr>
 					<tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose a variant. While listening: choose a knob.</td></tr>
@@ -408,7 +416,7 @@ const AUDIO_CONTEXTS = [];
 	}
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9286132,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9291220,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -636,6 +644,52 @@ const engine = new Engine(GODOT_CONFIG);
 		}, displayFailureNotice);
 	}
 
+	// ---- sound on iOS (owner, 2026-12-14: "Still not getting any audio on ios")
+	// iOS puts Web Audio on the ringer channel: with the silent switch on it plays nothing. Asking for the
+	// "playback" session (Safari 16.4+), and on older Safari playing a silent <audio> on loop, moves it to the
+	// media channel, which the switch does not mute. Both must start inside the tap.
+	let silentAudio = null;
+	function unlockAudio() {
+		try {
+			if (navigator.audioSession) {
+				navigator.audioSession.type = 'playback';
+			}
+		} catch (err) {
+			console.warn('audio session:', err);
+		}
+		if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && !silentAudio) {
+			silentAudio = document.createElement('audio');
+			silentAudio.setAttribute('x-webkit-airplay', 'deny');
+			silentAudio.preload = 'auto';
+			silentAudio.loop = true;
+			silentAudio.src = silentWav();
+			silentAudio.play().catch((err) => console.warn('silent audio:', err));
+		}
+		resumeAudio();
+	}
+	function resumeAudio() {
+		AUDIO_CONTEXTS.forEach((ctx) => {
+			if (ctx.state !== 'running' && ctx.state !== 'closed') {
+				ctx.resume().catch((err) => console.warn('audio did not start:', err));
+			}
+		});
+	}
+	// half a second of silence, 8 kHz mono 8-bit, as a data URL
+	function silentWav() {
+		const n = 4000;
+		const buf = new Uint8Array(44 + n);
+		const v = new DataView(buf.buffer);
+		const str = (o, t) => { for (let i = 0; i < t.length; i++) { buf[o + i] = t.charCodeAt(i); } };
+		str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+		v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+		v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+		str(36, 'data'); v.setUint32(40, n, true);
+		buf.fill(128, 44);
+		let bin = '';
+		buf.forEach((b) => { bin += String.fromCharCode(b); });
+		return 'data:audio/wav;base64,' + btoa(bin);
+	}
+
 	// ---- the start page: one click (or Enter / Space) lets the browser play the sound
 	function showStart() {
 		const start = document.getElementById('start');
@@ -645,17 +699,21 @@ const engine = new Engine(GODOT_CONFIG);
 		if (phone) {
 			document.getElementById('start-touch').hidden = false;
 		}
+		const ios = /iPhone|iPod/.test(navigator.userAgent);
+		const standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+		if (ios && !standalone) {
+			document.getElementById('start-ios').hidden = false;
+		}
 		let done = false;
 		function go() {
 			if (done) {
 				return;
 			}
 			done = true;
-			AUDIO_CONTEXTS.forEach((ctx) => {
-				if (ctx.state !== 'running') {
-					ctx.resume().catch((err) => console.warn('audio did not start:', err));
-				}
-			});
+			unlockAudio();
+			// iOS suspends ("interrupted") the sound after a call, a lock or a trip to another app: any later tap
+			// starts it again
+			['touchend', 'pointerup', 'keydown'].forEach((t) => document.addEventListener(t, resumeAudio, true));
 			// a phone gets the whole screen, held sideways; both are refused quietly where not allowed (iOS)
 			if (phone) {
 				const el = document.documentElement;
