@@ -211,33 +211,9 @@ body {
 	padding: 0.7rem 0.9rem;
 }
 
-/* phones held upright: the app is laid out for a landscape screen (it starts in full screen and asks for
-   landscape on Android; iOS cannot lock it, so this asks the visitor instead) */
-#rotate {
-	align-items: center;
-	background: #070d0b;
-	color: #d6e2dc;
-	display: none;
-	flex-direction: column;
-	font: 18px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
-	inset: 0;
-	justify-content: center;
-	padding: 2rem;
-	position: fixed;
-	text-align: center;
-	z-index: 10;
-}
-
-#rotate .icon {
-	font-size: 3rem;
-	margin-bottom: 0.5rem;
-}
-
-@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
-	body.started #rotate {
-		display: flex;
-	}
-}
+/* phones held upright: allowed since the touch screens have portrait layouts (owner-approved mockups,
+   2026-12-14); the app turns its canvas with the phone (main.gd _fit_touch_scale). The "turn your phone
+   sideways" overlay that stood here is gone. */
 
 /* the failure screen: replaces the splash entirely, scrolls on a small phone */
 #status.failed {
@@ -373,7 +349,7 @@ body {
 			<div class="card">
 				<h1>Acoustic Communities</h1>
 				<p class="lead">Radio events become a living soundscape and moving pictures. This version plays a simulated sky: Wi-Fi, Bluetooth, tyre sensors and weather stations, made up as it goes.</p>
-				<p class="touch" id="start-touch" hidden>On a phone or tablet, hold it sideways. Drag the sliders and knobs up and down, swipe across for another scene, tap the picture for a bigger view. The buttons along the bottom do the rest. In the patch: hold a finger still to add a device, pinch to zoom.</p>
+				<p class="touch" id="start-touch" hidden>On a phone or tablet, hold it either way up. What you see is what you touch: drag faders and knobs up and down, swipe for the next scene, tap a card or a device to open it, pinch to zoom, hold anything to learn what it does. &lsaquo; at the top left always goes back.</p>
 				<button id="start-btn" type="button">&#9654;&nbsp; Start listening</button>
 				<p class="hint">Headphones recommended. A gamepad works too.</p>
 				<p class="touch" id="start-ios" hidden>For full screen on an iPhone: tap Share <span aria-hidden="true">&#x2191;&#xFE0E;</span>, then <b>Add to Home Screen</b>, and open DeckRadio from there. If you hear nothing, check the volume buttons.</p>
@@ -392,7 +368,6 @@ body {
 			</div>
 		</div>
 
-		<div id="rotate"><div class="icon">&#10227;</div><p>Turn your phone sideways to play.</p></div>
 
 		<script src="index.js"></script>
 		<script>
@@ -416,7 +391,7 @@ const AUDIO_CONTEXTS = [];
 	}
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9291220,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9446124,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -714,17 +689,13 @@ const engine = new Engine(GODOT_CONFIG);
 			// iOS suspends ("interrupted") the sound after a call, a lock or a trip to another app: any later tap
 			// starts it again
 			['touchend', 'pointerup', 'keydown'].forEach((t) => document.addEventListener(t, resumeAudio, true));
-			// a phone gets the whole screen, held sideways; both are refused quietly where not allowed (iOS)
+			// a phone gets the whole screen (refused quietly where not allowed: iPhone). Either way up works: the
+			// touch screens have a portrait layout (owner, 2026-12-14: "can we support a vertical frame?")
 			if (phone) {
 				const el = document.documentElement;
 				const fs = el.requestFullscreen || el.webkitRequestFullscreen;
 				if (fs) {
-					Promise.resolve(fs.call(el)).then(() => {
-						if (screen.orientation && screen.orientation.lock) {
-							return screen.orientation.lock('landscape');
-						}
-						return null;
-					}).catch(() => {});
+					Promise.resolve(fs.call(el)).catch(() => {});
 				}
 			}
 			document.body.classList.add('started');
