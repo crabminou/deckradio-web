@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>DeckRadio</title>
+		<!-- DeckRadio web shell: Godot 4.7.2's default godot.html, with a readable failure screen in place of
+		     the bare "features are missing" box. Export preset "Web (SIM preview)" > html/custom_html_shell.
+		     ?shelltest=webgl2[,secure,wasm] fakes missing features to preview that screen. -->
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+/* loading: DeckRadio's own title over the engine's splash (web build only) */
+#status {
+	background-color: #070d0b;
+}
+
+#status-splash {
+	display: none;
+}
+
+#status-title {
+	color: #d6e2dc;
+	display: none;
+	font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+	padding: 0 16px;
+	text-align: center;
+}
+
+#status-title h1 {
+	color: #f1f6f3;
+	font-size: 1.6rem;
+	font-weight: 600;
+	margin: 0 0 0.4rem;
+}
+
+#status-title p {
+	color: #9fb3aa;
+	margin: 0;
+}
+
+/* the start page: the click that lets the browser play sound, and the keys */
+#start {
+	align-items: center;
+	background: rgba(7, 13, 11, 0.94);
+	color: #d6e2dc;
+	display: flex;
+	font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+	inset: 0;
+	justify-content: center;
+	overflow-y: auto;
+	position: absolute;
+	z-index: 2;
+}
+
+#start[hidden] {
+	display: none;
+}
+
+#start .card {
+	box-sizing: border-box;
+	margin: auto;
+	max-width: 34rem;
+	padding: 2rem 16px;
+	width: 100%;
+}
+
+#start h1 {
+	color: #f1f6f3;
+	font-size: 1.6rem;
+	font-weight: 600;
+	margin: 0 0 0.5rem;
+}
+
+#start .lead {
+	color: #9fb3aa;
+	margin: 0 0 1.4rem;
+}
+
+#start-btn {
+	background: #2f6b50;
+	border: 1px solid #4b9a75;
+	border-radius: 10px;
+	color: #f1f6f3;
+	cursor: pointer;
+	font: 600 1.1rem/1 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+	padding: 0.9rem 1.6rem;
+}
+
+#start-btn:hover,
+#start-btn:focus-visible {
+	background: #3a8262;
+	outline: 2px solid #7fd8ac;
+	outline-offset: 2px;
+}
+
+#start .hint {
+	color: #9fb3aa;
+	font-size: 0.92rem;
+	margin: 0.6rem 0 1.6rem;
+}
+
+#start table {
+	border-collapse: collapse;
+	font-size: 0.95rem;
+	width: 100%;
+}
+
+#start td {
+	border-top: 1px solid #1f3029;
+	padding: 0.35rem 0.5rem 0.35rem 0;
+	vertical-align: top;
+}
+
+#start td:first-child {
+	white-space: nowrap;
+	width: 1%;
+}
+
+#start kbd {
+	background: #17251f;
+	border: 1px solid #2a3d35;
+	border-radius: 4px;
+	color: #c9f2dc;
+	font: 0.85rem/1.4 ui-monospace, Consolas, 'SF Mono', Menlo, monospace;
+	padding: 0.05em 0.4em;
+}
+
+#start .touch {
+	background: #2a2416;
+	border: 1px solid #5a4a22;
+	border-radius: 8px;
+	color: #f0dfb4;
+	margin: 0 0 1.2rem;
+	padding: 0.7rem 0.9rem;
+}
+
+/* the failure screen: replaces the splash entirely, scrolls on a small phone */
+#status.failed {
+	background-color: #070d0b;
+	justify-content: flex-start;
+	overflow-y: auto;
+}
+
+#status.failed #status-splash {
+	display: none;
+}
+
+#status-notice {
+	box-sizing: border-box;
+	color: #d6e2dc;
+	font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+	margin: auto;
+	max-width: 36rem;
+	padding: 2rem 16px;
+	width: 100%;
+}
+
+#status-notice h1 {
+	color: #f1f6f3;
+	font-size: 1.4rem;
+	font-weight: 600;
+	line-height: 1.25;
+	margin: 0 0 0.5rem;
+}
+
+#status-notice .lead {
+	color: #9fb3aa;
+	margin: 0 0 1.5rem;
+}
+
+#status-notice .item {
+	background: #0f1a16;
+	border: 1px solid #1f3029;
+	border-radius: 10px;
+	margin: 0 0 1rem;
+	padding: 1rem 1.1rem;
+}
+
+#status-notice h2 {
+	color: #f1f6f3;
+	font-size: 1.05rem;
+	font-weight: 600;
+	margin: 0 0 0.35rem;
+}
+
+#status-notice p {
+	margin: 0 0 0.6rem;
+}
+
+#status-notice ol {
+	margin: 0.25rem 0 0.6rem;
+	padding-left: 1.3rem;
+}
+
+#status-notice li {
+	margin: 0.2rem 0;
+}
+
+#status-notice code {
+	background: #17251f;
+	border-radius: 4px;
+	color: #c9f2dc;
+	font: 0.9em/1.4 ui-monospace, Consolas, 'SF Mono', Menlo, monospace;
+	overflow-wrap: anywhere;
+	padding: 0.05em 0.35em;
+}
+
+#status-notice a {
+	color: #7fd8ac;
+}
+
+#status-notice .hint {
+	color: #9fb3aa;
+	font-size: 0.92rem;
+}
+
+#status-notice details {
+	color: #7d8f87;
+	font-size: 0.85rem;
+	margin-top: 1.5rem;
+}
+
+#status-notice summary {
+	cursor: pointer;
+}
+
+#status-notice pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font: 0.85rem/1.4 ui-monospace, Consolas, 'SF Mono', Menlo, monospace;
+}
+
+#status-notice button {
+	background: #1f3a2e;
+	border: 1px solid #2f5544;
+	border-radius: 8px;
+	color: #e6f4ec;
+	cursor: pointer;
+	font: inherit;
+	margin-top: 0.5rem;
+	padding: 0.5rem 1rem;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			DeckRadio needs JavaScript turned on to run in the browser.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<div id="status-title">
+				<h1>Acoustic Communities</h1>
+				<p>Loading. The first visit downloads about 15 MB; after that it starts quickly.</p>
+			</div>
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<div id="start" hidden>
+			<div class="card">
+				<h1>Acoustic Communities</h1>
+				<p class="lead">Radio events become a living soundscape and moving pictures. This version plays a simulated sky: Wi-Fi, Bluetooth, tyre sensors and weather stations, made up as it goes.</p>
+				<p class="touch" id="start-touch" hidden>This needs a keyboard or a gamepad. On a phone or tablet it plays, but there is no way to steer it yet.</p>
+				<button id="start-btn" type="button">&#9654;&nbsp; Start listening</button>
+				<p class="hint">Headphones recommended. A gamepad works too.</p>
+				<table>
+					<tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>Choose a scene. While listening: turn the chosen knob.</td></tr>
+					<tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose a variant. While listening: choose a knob.</td></tr>
+					<tr><td><kbd>Enter</kbd></td><td>Listen. While listening: mute.</td></tr>
+					<tr><td><kbd>Esc</kbd></td><td>Back.</td></tr>
+					<tr><td><kbd>V</kbd></td><td>Theater, then full screen.</td></tr>
+					<tr><td><kbd>X</kbd></td><td>Next scene.</td></tr>
+					<tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Banks of scenes (on the title page).</td></tr>
+					<tr><td><kbd>F</kbd></td><td>While listening: open the patch, the graph that makes the sound.</td></tr>
+					<tr><td><kbd>Tab</kbd></td><td>Help. The bar at the bottom always shows the keys for what is on screen.</td></tr>
+				</table>
+			</div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+// Every AudioContext the engine makes is kept here, so the Start click can resume it: browsers only let a page
+// play sound after a click or a key, and the click lands on this page's button, not on the engine's canvas.
+const AUDIO_CONTEXTS = [];
+(function () {
+	const Base = window.AudioContext || window.webkitAudioContext;
+	if (!Base) {
+		return;
+	}
+	class TrackedAudioContext extends Base {
+		constructor(...args) {
+			super(...args);
+			AUDIO_CONTEXTS.push(this);
+		}
+	}
+	window.AudioContext = TrackedAudioContext;
+	if (window.webkitAudioContext) {
+		window.webkitAudioContext = TrackedAudioContext;
+	}
+}());
+
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9063944,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		document.getElementById('status-title').style.display = mode === 'progress' ? 'block' : 'none';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusOverlay.classList.toggle('failed', mode === 'notice');
+		statusMode = mode;
+	}
+
+	// ---- building the failure screen (DOM only: nothing here is ever parsed as HTML) ----
+
+	function el(tag, ...kids) {
+		const n = document.createElement(tag);
+		for (const k of kids) {
+			if (k == null) {
+				continue;
+			}
+			n.appendChild(typeof k === 'string' ? document.createTextNode(k) : k);
+		}
+		return n;
+	}
+
+	function withClass(n, cls) {
+		n.className = cls;
+		return n;
+	}
+
+	function link(href, text) {
+		const a = el('a', text || href);
+		a.href = href;
+		a.target = '_blank';
+		a.rel = 'noopener';
+		return a;
+	}
+
+	// "a `code` b" -> text and <code> nodes, so steps can name settings and addresses
+	function rich(s) {
+		const out = [];
+		s.split('`').forEach((part, i) => {
+			if (part !== '') {
+				out.push(i % 2 ? el('code', part) : document.createTextNode(part));
+			}
+		});
+		return out;
+	}
+
+	function steps(list) {
+		return el('ol', ...list.map((s) => el('li', ...rich(s))));
+	}
+
+	function browserName() {
+		const ua = navigator.userAgent;
+		if (/Edg\//.test(ua)) return 'edge';
+		if (/OPR\//.test(ua)) return 'opera';
+		if (/Firefox\//.test(ua)) return 'firefox';
+		if (/Chrome\//.test(ua)) return 'chrome';
+		if (/Safari\//.test(ua)) return 'safari';
+		return 'other';
+	}
+
+	function webglHelp() {
+		const b = browserName();
+		const box = withClass(el('div'), 'item');
+		box.appendChild(el('h2', '3D graphics (WebGL 2) are switched off or unavailable'));
+		box.appendChild(el('p', 'The sound pictures are drawn with your graphics card, through a browser feature called WebGL 2. This browser is not offering it right now. Usually that is one setting.'));
+		if (b === 'firefox') {
+			box.appendChild(steps([
+				'Open Settings → General → Performance.',
+				'Untick `Use recommended performance settings`, then tick `Use hardware acceleration when available`.',
+				'Restart Firefox.',
+				'Still not working: open `about:config` and check that `webgl.disabled` is `false`.',
+			]));
+		} else if (b === 'safari') {
+			box.appendChild(steps([
+				'Update to Safari 15 or newer (it ships with recent macOS and iOS).',
+				'On a Mac, check Settings → Advanced → Feature Flags and make sure WebGL 2.0 is on.',
+			]));
+		} else {
+			const name = b === 'edge' ? 'Edge' : b === 'opera' ? 'Opera' : 'Chrome';
+			const page = b === 'edge' ? 'edge://settings/system' : b === 'opera' ? 'opera://settings' : 'chrome://settings/system';
+			const gpu = b === 'edge' ? 'edge://gpu' : 'chrome://gpu';
+			box.appendChild(steps([
+				'Open `' + page + '` (type it into the address bar).',
+				'Turn on `Use graphics acceleration when available`.',
+				'Click Relaunch, then come back to this page.',
+				'Still not working: open `' + gpu + '`. If WebGL2 is listed as disabled or blocklisted there, updating your graphics driver usually fixes it.',
+			]));
+			box.appendChild(withClass(el('p', 'This happens most often on older or virtual machines, or when ' + name + ' has turned graphics acceleration off after a crash.'), 'hint'));
+		}
+		box.appendChild(withClass(el('p', 'Quick check: ', link('https://get.webgl.org/webgl2/'), ' shows a spinning cube when WebGL 2 works.'), 'hint'));
+		return box;
+	}
+
+	function secureHelp() {
+		const box = withClass(el('div'), 'item');
+		box.appendChild(el('h2', 'This page needs a secure (https) address'));
+		box.appendChild(el('p', ...rich('Browsers only allow what DeckRadio needs on `https://` addresses, or on `localhost` for local testing. This copy was opened over plain http.')));
+		if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+			const https = 'https://' + location.host + location.pathname + location.search;
+			box.appendChild(el('p', 'Try: ', link(https)));
+		}
+		return box;
+	}
+
+	function wasmHelp() {
+		const box = withClass(el('div'), 'item');
+		box.appendChild(el('h2', 'This browser is too old'));
+		box.appendChild(el('p', 'DeckRadio runs as WebAssembly, which every current browser supports. Updating your browser should fix this.'));
+		return box;
+	}
+
+	function otherHelp(line) {
+		const box = withClass(el('div'), 'item');
+		box.appendChild(el('h2', line.split(' - ')[0]));
+		box.appendChild(el('p', line));
+		return box;
+	}
+
+	function showFailure(title, lead, boxes, technical) {
+		statusNotice.replaceChildren(el('h1', title), withClass(el('p', lead), 'lead'), ...boxes);
+		const again = el('button', 'Try again');
+		again.addEventListener('click', () => window.location.reload());
+		statusNotice.appendChild(again);
+		statusNotice.appendChild(el('details', el('summary', 'Technical details'), el('pre', technical + '\n\n' + navigator.userAgent)));
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	function displayMissingFeatures(missing) {
+		const boxes = missing.map((line) => {
+			const key = line.split(' - ')[0].toLowerCase();
+			if (key.startsWith('webgl')) return webglHelp();
+			if (key.startsWith('secure')) return secureHelp();
+			if (key.startsWith('webassembly')) return wasmHelp();
+			return otherHelp(line);
+		});
+		showFailure("DeckRadio can't start in this browser", 'Something it needs is switched off or missing. Here is how to fix it.', boxes, 'Missing features:\n' + missing.join('\n'));
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : 'An unknown error occurred.';
+		showFailure('DeckRadio stopped while starting', 'Something went wrong while loading. Reloading often helps. If it keeps happening, try another browser: current Edge and Chrome work best.', [], msg);
+	}
+
+	// ?shelltest=webgl2,secure,wasm: preview the failure screen without breaking a browser
+	const fake = {
+		webgl2: 'WebGL2 - Check web browser configuration and hardware support',
+		secure: 'Secure Context - Check web server configuration (use HTTPS)',
+		wasm: 'WebAssembly - Check web browser configuration and hardware support',
+	};
+	const test = new URLSearchParams(window.location.search).get('shelltest');
+	if (test === 'crash') {
+		displayFailureNotice(new Error('shelltest: a made-up start-up failure'));
+		return;
+	}
+	const missing = test ? test.split(',').map((k) => fake[k] || k) : Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+				displayMissingFeatures(missing);
+			});
+		} else {
+			displayMissingFeatures(missing);
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+			showStart();
+		}, displayFailureNotice);
+	}
+
+	// ---- the start page: one click (or Enter / Space) lets the browser play the sound
+	function showStart() {
+		const start = document.getElementById('start');
+		const button = document.getElementById('start-btn');
+		const canvas = document.getElementById('canvas');
+		if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+			document.getElementById('start-touch').hidden = false;
+		}
+		let done = false;
+		function go() {
+			if (done) {
+				return;
+			}
+			done = true;
+			AUDIO_CONTEXTS.forEach((ctx) => {
+				if (ctx.state !== 'running') {
+					ctx.resume().catch((err) => console.warn('audio did not start:', err));
+				}
+			});
+			window.removeEventListener('keydown', onKey, true);
+			start.remove();
+			canvas.focus();
+		}
+		// while the start page is up, its keys are its own: Enter starts, and nothing reaches the engine yet
+		function onKey(e) {
+			e.stopImmediatePropagation();
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				go();
+			}
+		}
+		button.addEventListener('click', go);
+		window.addEventListener('keydown', onKey, true);
+		start.hidden = false;
+		button.focus();
+	}
+}());
+		</script>
+	</body>
+</html>
+
